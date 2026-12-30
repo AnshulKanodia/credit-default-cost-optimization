@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Controlled 5-Fold CV Ablation Study: Preprocessing, Repayment-Code Encoding, and Cleaning Impact ($\tau = 0.50$)}
+\label{tab:cleaning_ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l c c c c c}
+\toprule
+\textbf{Ablation Axis} & \textbf{Model} & \textbf{Variant} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Brier} & \textbf{ECE} \\
+\midrule
+Scaling / Skewness & LogReg & Unscaled & $0.384\pm0.009$ & $0.7205\pm0.0065$ & $0.4913\pm0.0242$ & $0.1462\pm0.0023$ & $0.0500\pm0.0077$ \\
+Scaling / Skewness & LightGBM & Raw monetary & $0.477\pm0.018$ & $0.7854\pm0.0090$ & $0.5591\pm0.0241$ & $0.1335\pm0.0039$ & $0.0141\pm0.0051$ \\
+Scaling / Skewness & LogReg & RobustScaler only & $0.361\pm0.016$ & $0.7256\pm0.0071$ & $0.5046\pm0.0266$ & $0.1448\pm0.0026$ & $0.0494\pm0.0082$ \\
+Scaling / Skewness & LogReg & log1p + RobustScaler & $0.364\pm0.020$ & $0.7491\pm0.0072$ & $0.5047\pm0.0257$ & $0.1426\pm0.0030$ & $0.0312\pm0.0079$ \\
+Scaling / Skewness & LightGBM & log1p monetary & $0.477\pm0.018$ & $0.7854\pm0.0090$ & $0.5591\pm0.0241$ & $0.1335\pm0.0039$ & $0.0142\pm0.0052$ \\
+\midrule
+PAY\_* Codes & LogReg & Preserve \{-2,-1,0\} & $0.364\pm0.020$ & $0.7491\pm0.0072$ & $0.5047\pm0.0257$ & $0.1426\pm0.0030$ & $0.0312\pm0.0079$ \\
+PAY\_* Codes & LightGBM & Preserve \{-2,-1,0\} & $0.477\pm0.018$ & $0.7854\pm0.0090$ & $0.5591\pm0.0241$ & $0.1335\pm0.0039$ & $0.0141\pm0.0051$ \\
+PAY\_* Codes & LogReg & Collapse \{-2,-1,0\}$\rightarrow$0 & $0.442\pm0.021$ & $0.7696\pm0.0087$ & $0.5309\pm0.0273$ & $0.1377\pm0.0037$ & $0.0213\pm0.0034$ \\
+PAY\_* Codes & LightGBM & Collapse \{-2,-1,0\}$\rightarrow$0 & $0.476\pm0.020$ & $0.7839\pm0.0083$ & $0.5597\pm0.0243$ & $0.1337\pm0.0038$ & $0.0137\pm0.0067$ \\
+\midrule
+Raw vs. Cleaned & LogReg & Raw UCI (30,000, uncleaned) & $0.363\pm0.009$ & $0.7241\pm0.0048$ & $0.5048\pm0.0084$ & $0.1448\pm0.0010$ & $0.0503\pm0.0030$ \\
+Raw vs. Cleaned & LightGBM & Raw UCI (30,000, uncleaned) & $0.474\pm0.006$ & $0.7839\pm0.0063$ & $0.5599\pm0.0062$ & $0.1336\pm0.0015$ & $0.0094\pm0.0040$ \\
+Raw vs. Cleaned & LogReg & Cleaned UCI (29,965, log1p LR) & $0.359\pm0.017$ & $0.7470\pm0.0143$ & $0.5057\pm0.0110$ & $0.1427\pm0.0018$ & $0.0309\pm0.0050$ \\
+Raw vs. Cleaned & LightGBM & Cleaned UCI (29,965, log1p LR) & $0.477\pm0.013$ & $0.7831\pm0.0095$ & $0.5609\pm0.0128$ & $0.1337\pm0.0020$ & $0.0110\pm0.0022$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}

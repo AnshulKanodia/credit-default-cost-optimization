@@ -1,0 +1,27 @@
+\begin{table*}[t]
+\centering
+\caption{Baseline Model Performance at Default Threshold ($\tau = 0.50$): 5-Fold Stratified CV (Mean $\pm$ Std) and Holdout Test Set ($n=5{,}993$)}
+\label{tab:baseline_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c c c}
+\toprule
+\textbf{Model} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Brier} & \textbf{ECE} & \textbf{Time (s)} \\
+\midrule
+\multicolumn{9}{l}{\textit{5-Fold Stratified Cross-Validation (Training Split, $n = 23{,}972$)}} \\
+Logistic Regression (L2) & $0.666 \pm 0.033$ & $0.251 \pm 0.016$ & $0.364 \pm 0.020$ & $0.7491 \pm 0.0072$ & $0.5047 \pm 0.0257$ & $0.1426 \pm 0.0030$ & $0.0312 \pm 0.0079$ & 0.07 \\
+Random Forest & $0.669 \pm 0.034$ & $0.361 \pm 0.021$ & $0.469 \pm 0.022$ & $0.7821 \pm 0.0117$ & $0.5596 \pm 0.0260$ & $0.1342 \pm 0.0039$ & $0.0160 \pm 0.0012$ & 1.09 \\
+LightGBM & $0.673 \pm 0.025$ & $0.369 \pm 0.019$ & $0.477 \pm 0.018$ & $0.7854 \pm 0.0090$ & $0.5591 \pm 0.0241$ & $0.1335 \pm 0.0039$ & $0.0141 \pm 0.0051$ & 0.36 \\
+XGBoost (hist) & $0.676 \pm 0.023$ & $0.366 \pm 0.020$ & $0.475 \pm 0.020$ & $0.7859 \pm 0.0093$ & $0.5602 \pm 0.0253$ & $0.1333 \pm 0.0037$ & $0.0125 \pm 0.0041$ & 4.18 \\
+HistGradientBoosting & $0.680 \pm 0.029$ & $0.363 \pm 0.026$ & $0.473 \pm 0.024$ & $0.7856 \pm 0.0096$ & $0.5573 \pm 0.0241$ & $0.1336 \pm 0.0036$ & $0.0159 \pm 0.0032$ & 0.38 \\
+Balanced Random Forest & $0.497 \pm 0.017$ & $0.605 \pm 0.023$ & $0.546 \pm 0.017$ & $0.7843 \pm 0.0114$ & $0.5590 \pm 0.0238$ & $0.1712 \pm 0.0038$ & $0.1855 \pm 0.0046$ & 1.79 \\
+\midrule
+\multicolumn{9}{l}{\textit{Untouched Holdout Test Set ($n = 5{,}993$, Refit on Full Training Split)}} \\
+Logistic Regression (L2) & 0.678 & 0.250 & 0.365 & 0.7402 & 0.5073 & 0.1435 & 0.0246 & 0.07 \\
+Random Forest & 0.665 & 0.357 & 0.464 & 0.7730 & 0.5516 & 0.1360 & 0.0116 & 2.46 \\
+LightGBM & 0.669 & 0.365 & 0.472 & 0.7753 & 0.5572 & 0.1356 & 0.0144 & 0.34 \\
+XGBoost (hist) & 0.671 & 0.371 & 0.478 & 0.7763 & 0.5585 & 0.1352 & 0.0119 & 4.16 \\
+HistGradientBoosting & 0.670 & 0.360 & 0.469 & 0.7730 & 0.5547 & 0.1358 & 0.0080 & 0.38 \\
+Balanced Random Forest & 0.482 & 0.584 & 0.528 & 0.7741 & 0.5526 & 0.1738 & 0.1859 & 2.82 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
