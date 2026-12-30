@@ -1,0 +1,324 @@
+\documentclass[conference]{IEEEtran}
+
+% Essential packages (standard Overleaf / TeX Live)
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+% Theorem environments
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Convex Loss and Threshold Optimization for\\Credit Card Default Detection}
+
+\author{
+\IEEEauthorblockN{Anshul Kanodia}
+\IEEEauthorblockA{\textit{Bachelor of Technology, Computer Science} \\
+\textit{VIT Bhopal University}\\
+Bhopal, Madhya Pradesh, India -- 466114 \\
+anshulkanodia3560@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Retail credit card default prediction operates under severely asymmetric financial risk: failing to flag a defaulting borrower (false negative) incurs unpaid credit exposure, whereas flagging a reliable client (false positive) incurs modest manual review friction. Despite this asymmetry, applied benchmarks routinely optimize symmetric loss and apply a naive probability cutoff of $\tau = 0.50$, while popular resampling fixes such as SMOTE and class weighting distort predicted probabilities and complicate expected-loss decisions. We present a reproducible, strictly zero-leakage empirical study on the UCI Taiwan Credit Card Default dataset ($29{,}965$ cleaned accounts, $22.13\%$ default), complemented by a cross-regime generalization benchmark on the OpenML ULB European Credit Card Fraud dataset ($275{,}663$ deduplicated transactions, $0.172\%$ fraud). First, we audit and resolve structural data anomalies using stateless monotonic log transforms paired with fold-local \texttt{RobustScaler} conditioning. Second, we establish three formal propositions covering Hessian strict convexity of cost-weighted cross-entropy, Bayes-optimal fixed and instance-dependent exposure thresholds, and closed-form prior-shift probability recalibration. Third, using a locked 80/20 stratified holdout ($n=5{,}993$) and 5-fold stratified cross-validation inside the training split, we benchmark Logistic Regression, Random Forest, LightGBM, XGBoost, HistGradientBoosting, Balanced Random Forest, Focal Loss, exposure-weighted loss, and SMOTE across both fixed ($C_{FN}=5, C_{FP}=1$) and Bahnsen-style client-exposure cost matrices ($\mathrm{LGD}=0.45$, $C_{FP}=1{,}500$ TWD). On holdout evaluation, Bayes thresholding reduces fixed cost by $22.79\%$ relative to $\tau=0.50$ ($4{,}450 \rightarrow 3{,}436$, $p_{\mathrm{boot}}<0.001$), while calibrated Focal Loss achieves the lowest fixed cost ($3{,}341$, $-24.92\%$, Brier $=0.1353$, ECE $=0.0105$). Under exposure-dependent costs, instance-dependent thresholding cuts total loss by $71.44\%$ versus $\tau=0.50$ ($21.05\mathrm{M} \rightarrow 6.01\mathrm{M}$ TWD) and saves $0.99\mathrm{M}$ TWD below the best naive baseline (\emph{Reject All}, $7.00\mathrm{M}$ TWD, $p_{\mathrm{boot}}<0.001$). We empirically demonstrate the \emph{double-counting trap} (applying $\tau^*$ atop raw class-weighted models inflates fixed cost from $3{,}362$ to $4{,}189$) and show that SMOTE harms ranking on moderate imbalance ($\text{PR-AUC}: 0.557 \rightarrow 0.496$) yet remains competitive under extreme $0.172\%$ fraud imbalance when prior-shift recalibrated.
+\end{abstract}
+
+\begin{IEEEkeywords}
+credit card default, convex loss, threshold optimization, cost-sensitive learning, probability calibration, Bayes risk, example-dependent cost, class imbalance.
+\end{IEEEkeywords}
+
+% ==========================================================================
+\section{Introduction}
+Probability-of-default (PD) estimation is a core pillar of retail credit risk management, informing credit-limit adjustments, early-warning collections, and regulatory capital buffers~\cite{yeh2009comparisons}. Although gradient-boosted decision trees such as LightGBM~\cite{ke2017lightgbm} deliver strong ranking metrics (ROC-AUC and PR-AUC), translating continuous PD scores into binary operational actions remains error-prone in practice. Specifically, three recurring methodological gaps undermine empirical credit-risk papers:
+
+\begin{enumerate}
+  \item \textbf{Symmetric decision cutoffs:} Standard pipelines default to $\tau = 0.50$, which implicitly equates false-negative credit loss ($C_{FN}$) with false-positive review friction ($C_{FP}$). In unsecured revolving credit, loss given default (LGD) typically exceeds operational review costs by a factor of $5\times$ to $20\times$~\cite{elkan2001foundations,bahnsen2015example}.
+  \item \textbf{Probability miscalibration and the double-counting trap:} Resampling methods such as SMOTE~\cite{chawla2002smote}, balanced undersampling, and cost-sensitive class weighting shift the effective training prior $\pi \rightarrow \pi_s$, distorting posterior probability estimates~\cite{dalpozzolo2015credit,niculescu2005predicting}. Applying a cost-optimal threshold atop already weighted probabilities double-counts the cost asymmetry and triggers excessive false positives.
+  \item \textbf{Data leakage and weak evaluation:} Fitting scalers, resamplers, or threshold searches across the entire dataset—or reporting raw classification accuracy on imbalanced data—yields over-optimistic cost savings that fail to generalize out of sample.
+\end{enumerate}
+
+To address these gaps in a compact, CPU-reproducible study, our contributions are fourfold:
+\begin{itemize}
+  \item \textbf{Leakage-Free Audit and Cleaning Pipeline:} We audit raw spreadsheet quirks, exact duplicates, undocumented demographic codes, negative credit balances, and heavy-tailed monetary skewness on $30{,}000$ UCI Taiwan records, separating stateless monotonic log transforms from strictly fold-local scaling.
+  \item \textbf{Formal Mathematical Framework:} We prove strict convexity of $L_2$-regularized cost-weighted cross-entropy (Proposition~1), derive closed-form Bayes-optimal fixed and client-specific exposure thresholds (Proposition~2), establish exact analytic prior-shift recalibration (Proposition~3), and derive/verify the exact binary Focal Loss gradient for LightGBM.
+  \item \textbf{Dual Cost-Matrix and Calibration Benchmark:} Under a locked 80/20 stratified holdout and 5-fold inner cross-validation, we evaluate both a fixed $5{:}1$ cost matrix (plus sensitivity sweep $2{:}1$--$20{:}1$) and an example-dependent TWD exposure matrix~\cite{bahnsen2015example}, tracking PR-AUC, Brier score, Expected Calibration Error (ECE), stratified bootstrap 95\% confidence intervals, McNemar tests, and paired Wilcoxon fold statistics.
+  \item \textbf{Cross-Regime Generalization:} Comparing moderate default imbalance ($22.13\%$, Taiwan) against extreme fraud imbalance ($0.172\%$, ULB Europe) reveals regime-dependent behavior of SMOTE, cost weighting, and regularized gradient boosting.
+\end{itemize}
+
+% ==========================================================================
+\section{Related Work}
+Foundational work on credit card default benchmarking by Yeh and Lien~\cite{yeh2009comparisons} introduced the Taiwan dataset and emphasized calibrated probability estimation over binary accuracy via the sorting smoothing method. For payment card fraud, Bhattacharyya et al.~\cite{bhattacharyya2011data} compared support vector machines, random forests, and logistic regression under severe imbalance, while Dastidar et al.~\cite{dastidar2024machine} synthesized modern machine learning advances across credit risk and fraud pipelines.
+
+Elkan~\cite{elkan2001foundations} formalized optimal decision-making under asymmetric cost matrices and noted the distinction between adjusting probability thresholds and rebalancing training sets. Extending constant-cost frameworks, Bahnsen et al.~\cite{bahnsen2015example} demonstrated that real financial losses vary dramatically per account or transaction, introducing example-dependent cost-sensitive learning using exposure-linked false-negative costs. More recently, Zhou~\cite{zhou2025cost} explored cost-sensitive learning specifically for credit card default prediction.
+
+From a probability calibration perspective, Platt~\cite{platt1999probabilistic} proposed parametric sigmoid calibration, Niculescu-Mizil and Caruana~\cite{niculescu2005predicting} characterized calibration distortion across model families, and Guo et al.~\cite{guo2017calibration} popularized ECE for reliability auditing. Dal Pozzolo et al.~\cite{dalpozzolo2014learned,dalpozzolo2015credit} derived the analytic Bayes correction linking undersampled posterior odds back to the true population prior. Meanwhile, Lin et al.~\cite{lin2017focal} introduced Focal Loss to down-weight easy negatives under imbalance, and Chawla et al.~\cite{chawla2002smote} proposed synthetic minority oversampling (SMOTE).
+
+Table~\ref{tab:related_work} positions our study relative to key prior work across five methodological axes: dual cost modeling, calibration auditing, analytic prior-shift correction, strict out-of-fold validation, and statistical significance testing.
+
+\begin{table}[t]
+\centering
+\caption{Positioning Relative to Prior Credit Default and Fraud Studies}
+\label{tab:related_work}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c c}
+\toprule
+\textbf{Study} & \textbf{Cost Matrix} & \textbf{Calib./ECE} & \textbf{Prior Fix} & \textbf{Zero-Leak CV} & \textbf{Stats Test} \\
+\midrule
+Yeh \& Lien (2009)~\cite{yeh2009comparisons} & None & SSM & No & Single split & No \\
+Bhattacharyya (2011)~\cite{bhattacharyya2011data} & Implicit & No & No & Stratified & Partial \\
+Dal Pozzolo (2015)~\cite{dalpozzolo2015credit} & Fixed/Imb. & Yes & Yes & Holdout & No \\
+Bahnsen et al. (2015)~\cite{bahnsen2015example} & Example-dep. & No & No & 5-fold CV & Partial \\
+Zhou (2025)~\cite{zhou2025cost} & Fixed CS & No & No & Split & No \\
+\textbf{This Work} & \textbf{Fixed + Exp.} & \textbf{Brier+ECE} & \textbf{Yes} & \textbf{5F + Holdout} & \textbf{Boot./McN./W.} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ==========================================================================
+\section{Datasets and Leakage-Free Cleaning Pipeline}
+\subsection{Primary Dataset: UCI Taiwan Credit Card Default}
+Our primary benchmark is the UCI Default of Credit Card Clients dataset (ID~350)~\cite{yeh2009comparisons}, containing $30{,}000$ raw account records across $25$ columns (surrogate \texttt{ID}, $23$ demographic/credit/repayment features, and binary target \texttt{default payment next month}). Systematic auditing exposed five practical database anomalies:
+\begin{enumerate}
+  \item \textbf{Multi-row header quirk:} Row~0 stores placeholder identifiers (\texttt{X1}--\texttt{X23}, \texttt{Y}), while Row~1 holds actual column names; ingestion therefore uses \texttt{header=1}.
+  \item \textbf{Duplicates vs.\ collisions:} Zero exact duplicates occur when \texttt{ID} is included, but $35$ exact duplicate records exist across all features and target ($29$ non-default, $6$ default). Separately, $21$ excess feature-only collisions carry conflicting labels; we retain those $21$ records because distinct clients can share identical coarse attributes.
+  \item \textbf{Undocumented categorical codes:} \texttt{EDUCATION} contains $345$ undocumented codes ($\{0, 5, 6\}$) and \texttt{MARRIAGE} contains $54$ undocumented codes ($\{0\}$); these are deterministically consolidated into the documented \emph{Others} categories (\texttt{4} and \texttt{3}, respectively).
+  \item \textbf{Economically meaningful undocumented repayment codes and negative bills:} Columns \texttt{PAY\_0}--\texttt{PAY\_6} contain codes $-2$ (inactive/no consumption; $6{,}531$ cleaned rows with any occurrence) and $0$ (revolving/minimum paid; $21{,}173$ rows). Similarly, $1{,}930$ rows exhibit negative \texttt{BILL\_AMT} balances representing credit overpayments. We preserve both signals and rename \texttt{PAY\_0} $\rightarrow$ \texttt{PAY\_1} for chronological consistency.
+  \item \textbf{Extreme monetary skewness:} Payment amounts exhibit severe right skewness up to $30.45$ (\texttt{PAY\_AMT2}). To preserve zero data leakage, our canonical dataset retains raw New Taiwan Dollar (TWD) amounts for tree models and exposure-cost calculations, while a companion dataset applies \emph{stateless} monotonic transforms: $\ln(1+x)$ for non-negative \texttt{LIMIT\_BAL} and \texttt{PAY\_AMT*}, and $\mathrm{sign}(x)\ln(1+|x|)$ for signed \texttt{BILL\_AMT*}. Stateful scaling (\texttt{RobustScaler}) is deferred strictly inside training folds.
+\end{enumerate}
+
+Tables~\ref{tab:cleaning_summary} and~\ref{tab:skewness_summary} quantify the complete before-versus-after cleaning impact, and Fig.~\ref{fig:cleaning_diag} visualizes skewness compression, zero-inflated \texttt{PAY\_AMT2} behavior post-transform, and \texttt{EDUCATION} code consolidation.
+
+\input{tables/cleaning_summary.tex}
+\input{tables/skewness_summary.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig1_data_audit_diagnostics.pdf}
+  \caption{Phase~1 data audit and cleaning diagnostics on the UCI Taiwan dataset: (a) absolute sample skewness across all $13$ monetary features before vs.\ after stateless monotonic log transforms (mean $|\text{skew}|: 8.85 \rightarrow 1.37$), (b) zero-inflated distribution of \texttt{PAY\_AMT2} after $\ln(1+x)$, and (c) consolidation of undocumented \texttt{EDUCATION} codes $\{0,5,6\}\rightarrow 4$ (\emph{Others}).}
+  \label{fig:cleaning_diag}
+\end{figure*}
+
+\subsection{Cross-Regime Dataset: ULB European Credit Card Fraud}
+To test whether our conclusions hold under extreme imbalance, we evaluate the publicly accessible OpenML mirror (ID~1597) of the ULB European Credit Card Fraud dataset~\cite{dalpozzolo2015credit}. It comprises $284{,}807$ raw transactions ($492$ frauds, $0.1727\%$) over $28$ anonymized PCA features (\texttt{V1}--\texttt{V28}), \texttt{Amount} (EUR), and \texttt{Time}. Removing $9{,}144$ exact duplicate rows yields $275{,}663$ transactions with $473$ frauds ($0.1716\%$, roughly $128\times$ rarer than Taiwan default). We drop \texttt{Time} to avoid fitting two-day clock artifacts.
+
+% ==========================================================================
+\section{Mathematical Formulation and Theoretical Analysis}
+Let $\{(x_i, y_i)\}_{i=1}^{n}$ denote feature vectors $x_i \in \mathbb{R}^d$ and binary default labels $y_i \in \{0,1\}$, with predicted probability $p_i(\theta) = \sigma(x_i^\top \theta) = (1 + e^{-x_i^\top \theta})^{-1}$.
+
+\subsection{Convexity of Cost-Weighted Binary Cross-Entropy}
+\begin{proposition}[Strict Convexity]
+Given strictly positive sample weights $w_i > 0$ and $L_2$ penalty $\lambda > 0$, the regularized weighted cross-entropy objective
+\begin{equation}
+\begin{aligned}
+\mathcal{L}(\theta) = &-\sum_{i=1}^{n} w_i \Big[ y_i \ln p_i(\theta) + (1 - y_i)\ln\big(1 - p_i(\theta)\big) \Big] \\
+&+ \frac{\lambda}{2}\|\theta\|_2^2
+\end{aligned}
+\label{eq:weighted_bce}
+\end{equation}
+is strictly convex on $\mathbb{R}^d$ and admits a unique global minimizer $\theta^*$.
+\end{proposition}
+\begin{IEEEproof}
+Differentiating~\eqref{eq:weighted_bce} using $\partial p_i/\partial z_i = p_i(1-p_i)$ yields gradient $\nabla_\theta \mathcal{L}(\theta) = X^\top \mathrm{diag}(w)(p(\theta)-y) + \lambda\theta$ and Hessian
+\begin{equation}
+\begin{aligned}
+\nabla_\theta^2 \mathcal{L}(\theta) &= X^\top W(\theta) X + \lambda I_d, \\
+W(\theta) &= \mathrm{diag}\!\big(w_i\, p_i(\theta)(1-p_i(\theta))\big).
+\end{aligned}
+\end{equation}
+Because $w_i > 0$ and $p_i(\theta)(1-p_i(\theta)) \in (0, \tfrac{1}{4}]$, every diagonal entry of $W(\theta)$ is strictly positive. For any $v \neq 0$,
+$v^\top \nabla_\theta^2 \mathcal{L}(\theta) v = (Xv)^\top W(\theta)(Xv) + \lambda\|v\|_2^2 \ge \lambda\|v\|_2^2 > 0$.
+Thus $\nabla_\theta^2 \mathcal{L}(\theta) \succ 0$ everywhere, guaranteeing strict convexity and global uniqueness.
+\end{IEEEproof}
+This convexity result also explains optimization conditioning: raw monetary features span six orders of magnitude, inflating the condition number $\kappa(X^\top W X)$ and stalling quasi-Newton solvers (Section~\ref{sec:ablations}).
+
+\subsection{Bayes-Optimal Fixed and Instance-Dependent Thresholds}
+\begin{proposition}[Optimal Asymmetric Decision Rule]
+Assume false-negative cost $C_{FN,i} > 0$, false-positive cost $C_{FP,i} > 0$, and zero correct-classification costs ($C_{TP,i}=C_{TN,i}=0$). Given calibrated posterior $p_i = \mathbb{P}(Y_i=1 \mid X_i=x_i)$, the Bayes-optimal decision rule minimizing expected cost $\mathbb{E}[C(\hat{y}_i, y_i) \mid x_i]$ is
+\begin{equation}
+\hat{y}_i = \mathbb{I}\!\left[ p_i \ge \tau_i^* \right], \qquad \tau_i^* := \frac{C_{FP,i}}{C_{FP,i} + C_{FN,i}}.
+\label{eq:bayes_threshold}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+The conditional expected risks are $R(0\mid x_i) = p_i C_{FN,i}$ and $R(1\mid x_i) = (1-p_i) C_{FP,i}$. Action $\hat{y}_i = 1$ minimizes expected risk iff $(1-p_i)C_{FP,i} \le p_i C_{FN,i}$, which rearranges directly to $p_i \ge C_{FP,i}/(C_{FP,i}+C_{FN,i})$.
+\end{IEEEproof}
+For fixed costs $C_{FN}=5, C_{FP}=1$, Eq.~\eqref{eq:bayes_threshold} yields $\tau^* = 1/6 \approx 0.1667$, well below the default $\tau=0.50$ cutoff. For client-specific credit exposures, $\tau_i^*$ dynamically lowers the alert threshold for high-balance accounts and raises it for low-balance accounts~\cite{bahnsen2015example}.
+
+\subsection{Prior-Shift Distortion and Analytic Recalibration}
+\begin{proposition}[Prior-Shift Recalibration~\cite{dalpozzolo2015credit}]
+Let $\pi = \mathbb{P}(Y=1)$ be the population default prior and let $\pi_s = w_1\pi/[w_1\pi + w_0(1-\pi)]$ denote the effective training prior induced by class weighting $(w_1, w_0)$ or resampling (under unchanged class-conditional densities $p_s(x\mid y)=p(x\mid y)$). Then a well-fit classifier's raw output $p_s(x)$ relates to the true calibrated posterior $p_{\mathrm{cal}}(x)$ via the exact logit shift
+\begin{equation}
+\mathrm{logit}\big(p_{\mathrm{cal}}(x)\big)
+= \mathrm{logit}\big(p_s(x)\big) + \ln\!\left(\frac{\pi(1-\pi_s)}{(1-\pi)\pi_s}\right).
+\label{eq:prior_shift}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+By Bayes' theorem, the shifted posterior odds equal $\frac{p_s(x)}{1-p_s(x)} = \frac{p(x\mid Y=1)}{p(x\mid Y=0)}\frac{\pi_s}{1-\pi_s} = \frac{p(x)}{1-p(x)}\frac{\pi_s(1-\pi)}{(1-\pi_s)\pi}$. Taking logarithms and isolating $\mathrm{logit}(p(x))$ yields~\eqref{eq:prior_shift}.
+\end{IEEEproof}
+
+\begin{corollary}[The Double-Counting Trap]
+When class weight $w_1/w_0 = C_{FN}/C_{FP}$ is applied during training, $\mathrm{logit}(p_s) \ge 0$ (i.e., $p_s \ge 0.50$) is already algebraically equivalent to $p_{\mathrm{cal}} \ge \tau^*$. Applying $\tau^* = C_{FP}/(C_{FP}+C_{FN})$ directly to unweighted-scale-unadjusted $p_s$ effectively applies ratio $(C_{FN}/C_{FP})^2$, substantially inflating false positives.
+\end{corollary}
+
+\begin{remark}[Binary Focal Loss Objective]
+For focusing parameter $\gamma = 2.0$ and balance factor $\alpha = 0.75$, let $p = \sigma(z)$ and $\mathcal{L}_{\mathrm{focal}}(z,y) = -\alpha_t (1-p_t)^\gamma \ln p_t$~\cite{lin2017focal}. The exact raw-margin gradient is
+$g_{y=1} = \alpha(1-p)^\gamma[\gamma p \ln p + p - 1]$ and
+$g_{y=0} = -(1-\alpha)p^\gamma[\gamma(1-p)\ln(1-p) - p]$.
+We implement the exact gradient and positive-floored analytic Hessian in LightGBM (verified against central finite differences to maximum error $3.79\times 10^{-12}$). Because Focal Loss intentionally reshapes gradients away from proper log-loss, post-hoc Platt calibration~\cite{platt1999probabilistic} is required before applying Eq.~\eqref{eq:bayes_threshold}.
+\end{remark}
+
+% ==========================================================================
+\section{Experimental Setup}
+\subsection{Zero-Leakage Validation Protocol}
+For the Taiwan dataset ($29{,}965$ rows), we lock a stratified $80/20$ train/test split ($23{,}972$ train, $5{,}993$ untouched holdout test; both $22.13\%$ default) using seed $42$ and persist exact indices to disk. Inside the training split, $5$-fold stratified CV generates strictly out-of-fold (OOF) probabilities for model comparison, Platt/Isotonic calibration, and empirical threshold optimization ($\hat{\tau}^*_{\mathrm{OOF}}$). \texttt{RobustScaler}, \texttt{OneHotEncoder}, and SMOTE are fitted strictly inside each training fold.
+
+\subsection{Models and Environment}
+All experiments run on CPU (Intel Core i7, 16\,GB RAM) using \texttt{scikit-learn~1.9.1}~\cite{pedregosa2011scikit}, \texttt{lightgbm~4.7.0}, \texttt{xgboost~3.5.0}, and \texttt{imbalanced-learn~0.14.2}. We benchmark six model families:
+(i) \textbf{Logistic Regression} ($L_2$, $C=1.0$, L-BFGS, fold-local \texttt{RobustScaler} + one-hot encoding of nominal demographics);
+(ii) \textbf{Random Forest} ($300$ trees, max depth $14$, min leaf $5$);
+(iii) \textbf{LightGBM} ($300$ trees, $\eta=0.03$, $31$ leaves, colsample/subsample $0.8$, min child $30$);
+(iv) \textbf{XGBoost} (CPU \texttt{hist}, $300$ trees, $\eta=0.03$, max depth $5$, min child weight $5.0$, colsample/subsample $0.8$, $L_2=1.0$);
+(v) \textbf{HistGradientBoosting} (scikit-learn histogram GBDT, $300$ iterations, $\eta=0.03$, $31$ leaves, $L_2=1.0$); and
+(vi) \textbf{Balanced Random Forest} ($300$ trees, bootstrap undersampling per tree).
+
+\subsection{Dual Cost Matrices and Evaluation Metrics}
+Beyond Precision, Recall, F1, ROC-AUC, PR-AUC, Brier score, LogLoss, and 10-bin ECE, we evaluate two asymmetric cost matrices:
+\begin{itemize}
+  \item \textbf{Matrix~(A) — Fixed Asymmetric Cost:} $C_{FN}=5.0, C_{FP}=1.0$ ($\tau^*=0.1667$), plus sensitivity sweep $r = C_{FN}/C_{FP} \in \{2,3,4,5,7,10,15,20\}$.
+  \item \textbf{Matrix~(B) — Example-Dependent Exposure Cost (TWD):} Following Bahnsen et al.~\cite{bahnsen2015example}, client exposure is proxied as $E_i = \max(\text{BILL\_AMT1}_i, 0.10\cdot\text{LIMIT\_BAL}_i, 5{,}000)$, with Basel-aligned unsecured revolving $\mathrm{LGD}=0.45$ so $C_{FN,i} = 0.45\,E_i$ (holdout median $14{,}382$ TWD, mean $26{,}196$ TWD) and operational review/friction cost $C_{FP,i} = 1{,}500$ TWD.
+\end{itemize}
+For ULB fraud, we evaluate fixed cost ($C_{FN}=50, C_{FP}=1 \Rightarrow \tau^*=0.0196$) and transaction-level exposure ($C_{FN,i}=\max(\text{Amount}_i, 5)$, $C_{FP,i}=5$ EUR). Uncertainty is quantified via $B=1{,}000$ stratified bootstrap resamples, paired bootstrap two-sided $p$-values, McNemar's exact binomial test, and paired Wilcoxon signed-rank tests across the $5$ CV folds (noting exact two-sided minimum $p=2/2^5=0.0625$ for $n=5$).
+
+% ==========================================================================
+\section{Results and Tradeoff Analysis}
+\subsection{Baseline Models and Calibration Diagnostics}
+Table~\ref{tab:baseline_results} summarizes 5-fold CV (mean $\pm$ std) and holdout results at $\tau=0.50$. All five tree ensembles achieve closely grouped ranking performance ($\text{ROC-AUC} \approx 0.782$--$0.786$, $\text{PR-AUC} \approx 0.557$--$0.560$ on CV). XGBoost (\texttt{hist}) edges ahead on each CV metric ($\text{PR-AUC}=0.5602$, $\text{ROC-AUC}=0.7859$, $\text{Brier}=0.1333$, $\text{ECE}=0.0125$), whereas LightGBM trains $11.6\times$ faster ($0.36\,$s vs.\ $4.18\,$s per fold). In contrast, Balanced Random Forest shows $13$--$15\times$ worse probability calibration ($\text{ECE}=0.1855$, $\text{Brier}=0.1712$) than LightGBM ($\text{ECE}=0.0141$) and XGBoost ($\text{ECE}=0.0125$). Its higher default F1 ($0.546$ vs.\ $0.477$) reflects an implicit threshold shift from balanced undersampling rather than better probability estimates.
+
+\input{tables/baseline_results.tex}
+
+\subsection{Cleaning, Skewness, and \texttt{PAY\_*} Ablations}
+\label{sec:ablations}
+Table~\ref{tab:cleaning_ablation} isolates three controlled design choices under 5-fold CV:
+\begin{enumerate}
+  \item \textbf{Convex conditioning via \texttt{log1p + RobustScaler}:} Unscaled Logistic Regression failed to converge within $1{,}500$ L-BFGS iterations on all five folds ($\text{ROC-AUC}=0.7205$, $\text{ECE}=0.0500$). \texttt{RobustScaler} alone improved PR-AUC ($0.4913 \rightarrow 0.5046$) but left tail skewness intact ($\text{ECE}=0.0494$). Combining stateless \texttt{log1p}/\texttt{signed\_log1p} with fold-local \texttt{RobustScaler} lifted ROC-AUC to $0.7491$ ($+0.0286$) and reduced ECE by $37.6\%$ ($0.0312$). LightGBM was strictly invariant to monotonic \texttt{log1p} scaling ($\text{PR-AUC}=0.5591$, $\text{ROC-AUC}=0.7854$).
+  \item \textbf{Linear vs.\ tree handling of \texttt{PAY\_*} codes:} Collapsing $\{-2,-1,0\}\rightarrow 0$ markedly improved Logistic Regression ($\text{PR-AUC}: 0.5047 \rightarrow 0.5309$, $\text{ROC-AUC}: 0.7491 \rightarrow 0.7696$, $\text{ECE}: 0.0312 \rightarrow 0.0213$) because default risk behaves non-monotonically across inactive ($-2$) versus revolving ($0$) accounts. Conversely, LightGBM retained slightly higher ROC-AUC when preserving $\{-2,-1,0\}$ ($0.7854$ vs.\ $0.7839$). We therefore use collapsed \texttt{PAY\_*} for Logistic Regression in subsequent cost experiments.
+  \item \textbf{Raw vs.\ cleaned UCI data:} Cleaning and \texttt{log1p} conditioning reduced Logistic Regression ECE ($0.0503 \rightarrow 0.0309$) and modestly lifted LightGBM PR-AUC ($0.5599 \rightarrow 0.5609$).
+\end{enumerate}
+
+\input{tables/cleaning_ablation.tex}
+
+\subsection{Fixed Asymmetric Cost and the Double-Counting Trap}
+Table~\ref{tab:cost_comparison_fixed} presents the holdout benchmark under Matrix~(A) ($C_{FN}=5, C_{FP}=1$), where naive \emph{Approve All} costs $6{,}630$ and \emph{Reject All} costs $4{,}667$. Default LightGBM ($\tau=0.50$) misses $63.5\%$ of defaults (cost $4{,}450$). Applying the closed-form Bayes cutoff $\tau^*=0.167$ nearly doubles recall ($36.5\% \rightarrow 71.7\%$) and cuts cost by $22.79\%$ to $3{,}436$, closely matching empirical OOF optimization ($\hat{\tau}^*_{\mathrm{OOF}}=0.163$, cost $3{,}415$, $-23.26\%$). Across all strategies, LightGBM Focal Loss + Platt achieves the lowest fixed cost ($3{,}341$, $-24.92\%$), followed closely by CS-Weight + Prior Fix and CS-Weight + Platt (both $3{,}362$, $-24.45\%$).
+
+In particular, Corollary~1 is borne out in Fig.~\ref{fig:cost_curves}(a): applying $\tau^*=0.167$ atop raw $5{:}1$ class-weighted LightGBM drives recall to $97.9\%$ and pushes total cost back up from $3{,}362$ to $4{,}189$, erasing $18.6$ percentage points of savings. Analytic prior-shift recalibration (Eq.~\eqref{eq:prior_shift}) recovers the exact optimal cost ($3{,}362$) and lowers ECE tenfold ($0.2384 \rightarrow 0.0230$). Raw SMOTE underperforms on this moderate-imbalance dataset, reducing PR-AUC from $0.5572$ to $0.4957$ (Fig.~\ref{fig:pr_curves}) and yielding only $+9.93\%$ savings raw ($+20.81\%$ after Platt scaling).
+
+Table~\ref{tab:xgboost_summary} shows that the same pattern holds for XGBoost (CPU \texttt{hist}): Bayes $\tau^*=0.167$ lowers fixed cost from $4{,}411$ to $3{,}376$ ($-24.13\%$ vs.\ LightGBM at $\tau=0.50$; Platt+Bayes gives $3{,}374$ with $\text{ECE}=0.0103$). Double-counting inflates \texttt{scale\_pos\_weight=5} cost from $3{,}399$ to $4{,}429$, slightly worse than the default $\tau=0.50$ cutoff. Analytic prior-shift correction restores $3{,}399$ and cuts ECE $17.1\times$ ($0.2554 \rightarrow 0.0149$), instance-dependent $\tau_i^*$ achieves $6.03\mathrm{M}$ TWD ($0.97\mathrm{M}$ below \emph{Reject All}), and SMOTE reduces PR-AUC similarly ($0.5585 \rightarrow 0.4969$).
+
+\input{tables/cost_comparison_fixed.tex}
+\input{tables/xgboost_summary.tex}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig2_cost_vs_threshold.pdf}
+  \caption{Total financial cost on the untouched holdout set ($n=5{,}993$): (a) Fixed $5{:}1$ cost across $\tau$ comparing LightGBM, collapsed-code LogReg, and SMOTE, highlighting the Bayes optimum ($\tau^*=0.167$), default ($\tau=0.50$), and the CS-Weight \emph{double-counting trap} ($4{,}189$); (b) TWD exposure cost versus fixed $\tau$ compared against \emph{Reject All} ($7.00\mathrm{M}$ TWD) and instance-dependent $\tau_i^*$ ($6.01\mathrm{M}$ TWD).}
+  \label{fig:cost_curves}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig3_precision_recall_curves.pdf}
+  \caption{Precision--Recall curves on the holdout set ($n=5{,}993$) with iso-F1 contours. Shifting LightGBM from $\tau=0.50$ to Bayes $\tau^*=0.167$ moves along the Pareto frontier toward high-recall risk control, while SMOTE degrades ranking across all recall levels ($\text{AP}=0.496$ vs.\ $0.557$--$0.559$).}
+  \label{fig:pr_curves}
+\end{figure}
+
+\subsection{Example-Dependent Exposure Cost (TWD)}
+Table~\ref{tab:cost_comparison_example_dep} evaluates Matrix~(B) ($\mathrm{LGD}=0.45$, $C_{FP}=1{,}500$ TWD). Because mean client exposure loss ($26{,}196$ TWD) greatly exceeds review cost ($1{,}500$ TWD), \emph{Approve All} incurs $33.52\mathrm{M}$ TWD, default LightGBM ($\tau=0.50$) incurs $21.05\mathrm{M}$ TWD, and even \emph{Reject All} drops to $7.00\mathrm{M}$ TWD—highlighting why reporting \emph{Reject All} is essential for honest cost-sensitive benchmarking. Instance-dependent Bayes thresholding ($\tau_i^*$) clearly beats \emph{every} naive baseline: unweighted LightGBM achieves $6.01\mathrm{M}$ TWD ($-71.44\%$ vs.\ $\tau=0.50$; $-14.11\%$ below \emph{Reject All}), Isotonic + $\tau_i^*$ reaches $5.99\mathrm{M}$ TWD, and Balanced RF + Prior Fix + $\tau_i^*$ achieves $5.88\mathrm{M}$ TWD ($-72.07\%$ vs.\ $\tau=0.50$; see Fig.~\ref{fig:cost_bars}(b)). By contrast, direct exposure sample weighting without post-hoc calibration shows substantial distortion ($\text{ECE}=0.3379$, cost $7.83\mathrm{M}$ TWD raw) and still trails unweighted calibrated $\tau_i^*$ after Platt scaling ($6.36\mathrm{M}$ TWD).
+
+\input{tables/cost_comparison_example_dep.tex}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig6_cost_savings_bars.pdf}
+  \caption{Holdout cost savings (\%) relative to LightGBM at $\tau=0.50$ with stratified bootstrap 95\% confidence intervals ($B=1{,}000$): (a) fixed $5{:}1$ cost matrix; (b) client-exposure cost matrix (TWD) showing calibrated instance-dependent strategies reliably beating the \emph{Reject All} benchmark ($66.8\%$ dashed red line).}
+  \label{fig:cost_bars}
+\end{figure*}
+
+\subsection{Probability Calibration Before vs.\ After Recalibration}
+Table~\ref{tab:calibration_summary} and Fig.~\ref{fig:calibration} reveal how loss weighting, Focal Loss, undersampling, and SMOTE warp predicted probabilities away from the ideal reliability diagonal. Prior to recalibration, ECE surges from $0.0144$ (unweighted LightGBM) to $0.1122$ (SMOTE), $0.1859$ (Balanced RF), $0.2259$ (Focal Loss), $0.2384$ (CS-Weight $5{:}1$), and $0.3379$ (exposure-weighted LightGBM). Applying Proposition~3's closed-form logit shift—with zero extra parameters—collapses CS-Weight ECE by $10.4\times$ ($0.2384 \rightarrow 0.0230$) and Balanced RF ECE by $8.9\times$ ($0.1859 \rightarrow 0.0210$). Post-hoc Platt scaling further tightens calibration across every method to $\text{ECE} \in [0.0089, 0.0154]$, whereas Isotonic regression slightly hurts PR-AUC ($0.5572 \rightarrow 0.5415$) due to piecewise-constant ties.
+
+\input{tables/calibration_summary.tex}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig4_calibration_reliability.pdf}
+  \caption{Quantile-binned reliability diagrams on the holdout set ($n=5{,}993$): (a) before recalibration, weighted, focal, undersampled, and SMOTE models exhibit severe probability overestimation; (b) after analytic prior-shift correction (Proposition~3) or OOF-fitted Platt scaling, every curve aligns tightly with the ideal diagonal.}
+  \label{fig:calibration}
+\end{figure*}
+
+\subsection{Cost-Ratio Sensitivity Analysis}
+Table~\ref{tab:sensitivity_table} and Fig.~\ref{fig:sensitivity} sweep $r = C_{FN}/C_{FP}$ from $2{:}1$ to $20{:}1$. Relative savings over $\tau=0.50$ grow monotonically from $+3.9\%$ ($r=2$) to $+22.8\%$ ($r=5$), $+50.6\%$ ($r=10$), and $+72.8\%$ ($r=20$). Notably, the closed-form theoretical threshold $\tau^*=1/(1+r)$ tracks the empirical OOF-minimized threshold $\hat{\tau}^*_{\mathrm{OOF}}$ almost identically across the entire range, demonstrating that well-calibrated gradient-boosted trees allow practitioners to adapt directly to changing LGD/macro regimes without retraining.
+
+\input{tables/sensitivity_table.tex}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig5_sensitivity_curve.pdf}
+  \caption{Cost-ratio sensitivity sweep ($r = C_{FN}/C_{FP} \in [2,20]$, LightGBM holdout): (a) total cost diverges sharply for default $\tau=0.50$ while Bayes $\tau^*$ remains tightly controlled; (b) theoretical $\tau^*$ matches empirical OOF $\hat{\tau}^*_{\mathrm{OOF}}$ savings across every regime.}
+  \label{fig:sensitivity}
+\end{figure*}
+
+\subsection{Statistical Significance}
+Table~\ref{tab:stats_significance} confirms that every major cost improvement is statistically robust. Relative to default LightGBM ($\tau=0.50$), Bayes fixed thresholding saves $1{,}014$ units ($p_{\mathrm{boot}}<0.001$, McNemar $p=3.4\times 10^{-94}$, $5/5$ CV fold wins), Focal+Platt saves $1{,}109$ units ($p_{\mathrm{boot}}<0.001$) and significantly edges out unweighted Bayes fixed thresholding by $95$ units ($p_{\mathrm{boot}}=0.022$). Correcting the double-counting trap recovers $827$ units ($p_{\mathrm{boot}}<0.001$, $5/5$ folds). Under exposure-dependent TWD costs, instance-dependent thresholding outperforms both $\tau=0.50$ ($+15.04\mathrm{M}$ TWD) and \emph{Reject All} ($+0.99\mathrm{M}$ TWD, $p_{\mathrm{boot}}<0.001$, $5/5$ folds).
+
+\input{tables/stats_significance.tex}
+
+\subsection{Cross-Regime Generalization: Moderate vs.\ Extreme Imbalance}
+Table~\ref{tab:ulb_summary} and Fig.~\ref{fig:cross_regime} compare Taiwan default ($22.13\%$) with ULB credit card fraud ($0.172\%$, $55{,}133$ holdout transactions, $95$ frauds). Three findings stand out:
+\begin{enumerate}
+  \item \textbf{Threshold optimization generalizes across both regimes:} On ULB, Bayes $\tau^*=0.0196$ cuts $50{:}1$ fixed cost by $31.65\%$ ($1{,}305 \rightarrow 892$, recall $72.6\% \rightarrow 82.1\%$), and instance-dependent EUR thresholding cuts exposure loss by $34.77\%$ ($4{,}807 \rightarrow 3{,}136$ EUR, $13.55\%$ below Bayes fixed).
+  \item \textbf{SMOTE is strongly regime-dependent:} While full SMOTE severely degraded Taiwan PR-AUC ($0.557 \rightarrow 0.496$), mild \texttt{SMOTE(0.10)} on extreme $0.172\%$ imbalance largely preserved ranking ($\text{PR-AUC}=0.8221$ vs.\ $0.8331$ unweighted) and lowered fixed cost to $876$ ($-32.87\%$). Analytic prior-shift recalibration further cut its ECE by $63.2\%$ ($0.00139 \rightarrow 0.00051$).
+  \item \textbf{Regularization interacts with extreme class weights:} Initial unregularized LightGBM diverged under \texttt{scale\_pos\_weight=50} at $0.17\%$ prevalence ($\text{PR-AUC}=0.082$), requiring $L_2$ leaf stabilization ($\text{reg\_lambda}=5.0, \eta=0.03$) to recover $\text{PR-AUC}=0.8221$. Under such heavy shrinkage, logits remain conservative, which explains why lowering the threshold further on ULB (\texttt{CS-Wt Double-Count}) paradoxically captured seven extra frauds ($852$ cost) rather than collapsing precision as occurred at moderate $22.1\%$ imbalance.
+\end{enumerate}
+
+\input{tables/ulb_summary.tex}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.88\textwidth]{fig7_cross_regime_comparison.pdf}
+  \caption{Cross-regime comparison between moderate credit-default imbalance (Taiwan, $22.1\%$) and extreme fraud imbalance (ULB, $0.17\%$): (a) fixed-cost savings vs.\ $\tau=0.50$; (b) PR-AUC impact showing that SMOTE hurts ranking on moderate imbalance yet remains competitive at $0.17\%$ fraud when mild ($0.10$).}
+  \label{fig:cross_regime}
+\end{figure*}
+
+% ==========================================================================
+\section{Limitations and Threats to Validity}
+We highlight four transparent limitations:
+(1)~\emph{Cost-matrix proxies:} The UCI dataset does not publish realized recovery rates or internal investigation costs; our $\mathrm{LGD}=0.45$ and $C_{FP}=1{,}500$ TWD parameters represent transparent Basel-inspired proxies, though sensitivity analysis confirms stability across wide ratios.
+(2)~\emph{Dataset vintage and geography:} Taiwan records reflect a 2005 single-bank cohort; modern digital lending exhibits different macroeconomic cycles and behavioral drift.
+(3)~\emph{Temporal vs.\ stratified splits:} Stratified splitting mirrors prior benchmarks~\cite{yeh2009comparisons,bahnsen2015example} but does not simulate forward-in-time concept drift; future production evaluation should employ rolling chronological windows.
+(4)~\emph{Small-sample CV rank test:} With $k=5$ folds, the exact two-sided Wilcoxon signed-rank minimum $p$-value is $0.0625$; we therefore pair fold-level wins with $B=1{,}000$ holdout bootstrap CIs and McNemar tests.
+
+% ==========================================================================
+\section{Conclusion and Future Work}
+This paper demonstrates that disciplined data auditing, calibrated convex/focal loss training, and Bayes-optimal thresholding deliver large, statistically significant reductions in financial default and fraud losses without sacrificing transparency or CPU efficiency. Across both fixed ($5{:}1$) and client-exposure (TWD/EUR) cost matrices, replacing $\tau=0.50$ with closed-form thresholds ($\tau^*$ and $\tau_i^*$) consistently outperforms naive defaults and \emph{Reject All} benchmarks, while analytic prior-shift recalibration resolves the double-counting trap and restores probability calibration across weighted, focal, and undersampled ensembles.
+
+Future journal extensions will incorporate multi-period chronological datasets (e.g., LendingClub or Home Credit) to study temporal calibration drift, conformal prediction bands for human-in-the-loop abstention on borderline PD accounts, and CatBoost/deep-tabular comparisons on identical persisted splits. All scripts, saved fold indices, notebooks, and auto-generated LaTeX tables are structured for single-command reproducibility.
+
+\FloatBarrier
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
