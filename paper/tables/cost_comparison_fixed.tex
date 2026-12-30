@@ -1,0 +1,34 @@
+\begin{table*}[t]
+\centering
+\caption{Fixed Asymmetric Cost Evaluation ($C_{FN}=5, C_{FP}=1$, Bayes $\tau^*=0.167$) on Untouched Holdout Test Set ($n=5{,}993$)}
+\label{tab:cost_comparison_fixed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l c c c c c c c}
+\toprule
+\textbf{Model} & \textbf{Strategy / Threshold} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{Brier} & \textbf{ECE} & \textbf{Total Cost} & \textbf{Saved vs. 0.5} \\
+\midrule
+LightGBM & Unweighted Default ($\tau=0.50$) & 0.669 & 0.365 & 0.472 & 0.1356 & 0.0144 & 4,450 & +0.00\% \\
+LightGBM & Bayes Fixed ($\tau^*=0.167$) & 0.379 & 0.717 & 0.496 & 0.1356 & 0.0144 & 3,436 & +22.79\% \\
+LightGBM & OOF-Optimal Fixed ($\tau=0.163$) & 0.375 & 0.728 & 0.495 & 0.1356 & 0.0144 & 3,415 & +23.26\% \\
+LightGBM & Platt + Bayes ($\tau^*=0.167$) & 0.373 & 0.729 & 0.493 & 0.1355 & 0.0089 & 3,423 & +23.08\% \\
+LightGBM & Isotonic + Bayes ($\tau^*=0.167$) & 0.351 & 0.772 & 0.482 & 0.1357 & 0.0107 & 3,405 & +23.48\% \\
+LightGBM & CS-Weight (5:1) raw ($\tau=0.50$) & 0.403 & 0.701 & 0.512 & 0.2016 & 0.2384 & 3,362 & +24.45\% \\
+LightGBM & CS-Weight Double-Count ($\tau^*=0.167$) & 0.243 & 0.979 & 0.389 & 0.2016 & 0.2384 & 4,189 & +5.87\% \\
+LightGBM & CS-Weight + Prior Fix ($\tau^*=0.167$) & 0.403 & 0.701 & 0.512 & 0.1354 & 0.0230 & 3,362 & +24.45\% \\
+LightGBM & CS-Weight + Platt ($\tau^*=0.167$) & 0.360 & 0.764 & 0.490 & 0.1352 & 0.0116 & 3,362 & +24.45\% \\
+LightGBM & SMOTE raw ($\tau=0.50$) & 0.474 & 0.508 & 0.491 & 0.1625 & 0.1122 & 4,008 & +9.93\% \\
+LightGBM & SMOTE + Prior Fix ($\tau^*=0.167$) & 0.431 & 0.606 & 0.503 & 0.1483 & 0.0628 & 3,677 & +17.37\% \\
+LightGBM & SMOTE + Platt ($\tau^*=0.167$) & 0.344 & 0.758 & 0.473 & 0.1443 & 0.0101 & 3,524 & +20.81\% \\
+LightGBM & Focal Loss raw ($\tau=0.50$) & 0.498 & 0.582 & 0.537 & 0.1924 & 0.2259 & 3,548 & +20.27\% \\
+LightGBM & Focal Loss + Platt ($\tau^*=0.167$) & 0.365 & 0.761 & 0.493 & 0.1353 & 0.0105 & 3,341 & +24.92\% \\
+Balanced RF & Raw ($\tau=0.50$) & 0.482 & 0.584 & 0.528 & 0.1738 & 0.1859 & 3,587 & +19.39\% \\
+Balanced RF & Prior Fix + Bayes ($\tau^*=0.167$) & 0.406 & 0.689 & 0.511 & 0.1367 & 0.0210 & 3,397 & +23.66\% \\
+LogReg (Col.) & Unweighted Default ($\tau=0.50$) & 0.675 & 0.317 & 0.432 & 0.1392 & 0.0111 & 4,728 & -6.25\% \\
+LogReg (Col.) & Bayes Fixed ($\tau^*=0.167$) & 0.381 & 0.703 & 0.494 & 0.1392 & 0.0111 & 3,483 & +21.73\% \\
+LogReg (Col.) & OOF-Optimal Fixed ($\tau=0.158$) & 0.365 & 0.732 & 0.488 & 0.1392 & 0.0111 & 3,461 & +22.22\% \\
+LogReg (Col.) & CS-Weight (5:1) raw ($\tau=0.50$) & 0.394 & 0.696 & 0.503 & 0.2238 & 0.2863 & 3,435 & +22.81\% \\
+LogReg (Col.) & CS-Weight + Prior Fix ($\tau^*=0.167$) & 0.394 & 0.696 & 0.503 & 0.1397 & 0.0123 & 3,435 & +22.81\% \\
+LogReg (Col.) & SMOTE + Prior Fix ($\tau^*=0.167$) & 0.385 & 0.701 & 0.497 & 0.1398 & 0.0144 & 3,472 & +21.98\% \\
+\bottomrule
+\end{tabular}}
+\end{table*}

@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Cost-Ratio Sensitivity Sweep ($C_{FN}/C_{FP}$, LightGBM Holdout)}
+\label{tab:sensitivity_table}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{c c c c c c}
+\toprule
+$C_{FN}/C_{FP}$ & $\tau^*$ & $\hat{\tau}^*_{OOF}$ & \textbf{Cost@0.5} & \textbf{Cost@$\tau^*$} & \textbf{Saved} \\
+\midrule
+2:1 & 0.333 & 0.335 & 1,924 & 1,848 & +3.95\% \\
+3:1 & 0.250 & 0.241 & 2,766 & 2,451 & +11.39\% \\
+4:1 & 0.200 & 0.222 & 3,608 & 2,983 & +17.32\% \\
+5:1 & 0.167 & 0.163 & 4,450 & 3,436 & +22.79\% \\
+7:1 & 0.125 & 0.113 & 6,134 & 3,898 & +36.45\% \\
+10:1 & 0.091 & 0.084 & 8,660 & 4,281 & +50.57\% \\
+15:1 & 0.062 & 0.059 & 12,870 & 4,441 & +65.49\% \\
+20:1 & 0.048 & 0.054 & 17,080 & 4,637 & +72.85\% \\
+\bottomrule
+\end{tabular}}
+\end{table}

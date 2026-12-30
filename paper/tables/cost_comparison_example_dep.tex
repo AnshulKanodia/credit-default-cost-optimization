@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\caption{Example-Dependent Exposure Cost Evaluation ($\mathrm{LGD}=0.45$, $C_{FP}=1{,}500$ TWD) on Untouched Holdout ($n=5{,}993$)}
+\label{tab:cost_comparison_example_dep}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l c c c c c c}
+\toprule
+\textbf{Model} & \textbf{Strategy / Threshold} & \textbf{Flagged} & \textbf{Recall} & \textbf{ECE} & \textbf{Total Cost (M TWD)} & \textbf{Per Acct (TWD)} & \textbf{Saved vs. 0.5} \\
+\midrule
+LightGBM & Unweighted Default ($\tau=0.50$) & 724 & 0.365 & 0.0144 & 21.05 & 3,513 & +0.00\% \\
+LightGBM & Bayes Fixed (5:1) ($\tau=0.167$) & 2,512 & 0.717 & 0.0144 & 14.75 & 2,461 & +29.96\% \\
+LightGBM & Instance-Dep. Bayes ($\tau_i^*$) & 4,074 & 0.843 & 0.0144 & 6.01 & 1,003 & +71.44\% \\
+LightGBM & Platt + Instance-Dep. ($\tau_i^*$) & 4,185 & 0.851 & 0.0089 & 6.01 & 1,003 & +71.44\% \\
+LightGBM & Isotonic + Instance-Dep. ($\tau_i^*$) & 4,165 & 0.846 & 0.0107 & 5.99 & 999 & +71.55\% \\
+LightGBM & Exposure-Wt. raw ($\tau=0.50$) & 3,403 & 0.802 & 0.3379 & 7.83 & 1,306 & +62.83\% \\
+LightGBM & Exposure-Wt. + Platt ($\tau_i^*$) & 4,166 & 0.784 & 0.0154 & 6.36 & 1,062 & +69.78\% \\
+LightGBM & CS-Weight + Prior Fix ($\tau_i^*$) & 3,753 & 0.820 & 0.0230 & 6.00 & 1,000 & +71.53\% \\
+LightGBM & SMOTE raw ($\tau=0.50$) & 1,422 & 0.508 & 0.1122 & 18.13 & 3,025 & +13.90\% \\
+LightGBM & SMOTE + Platt ($\tau_i^*$) & 4,256 & 0.827 & 0.0101 & 6.40 & 1,068 & +69.61\% \\
+LightGBM & Focal Loss + Platt ($\tau_i^*$) & 4,198 & 0.854 & 0.0105 & 6.08 & 1,015 & +71.12\% \\
+LogReg (Col.) & Unweighted Default ($\tau=0.50$) & 624 & 0.317 & 0.0111 & 24.88 & 4,151 & -18.15\% \\
+LogReg (Col.) & Instance-Dep. Bayes ($\tau_i^*$) & 4,430 & 0.839 & 0.0111 & 6.26 & 1,045 & +70.25\% \\
+LogReg (Col.) & Exposure-Wt. + Platt ($\tau_i^*$) & 4,410 & 0.775 & 0.0421 & 6.68 & 1,115 & +68.26\% \\
+\bottomrule
+\end{tabular}}
+\end{table*}
