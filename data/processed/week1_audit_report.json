@@ -1,0 +1,194 @@
+{
+  "dataset": "Default of Credit Card Clients (Taiwan, UCI ID 350)",
+  "source_url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00350/default%20of%20credit%20card%20clients.xls",
+  "header_metadata": {
+    "has_extra_top_header_row": true,
+    "top_header_sample": [
+      "Unnamed: 0",
+      "X1",
+      "X2",
+      "X3",
+      "X4",
+      "X5",
+      "...",
+      "Y"
+    ]
+  },
+  "before_cleaning": {
+    "n_rows": 30000,
+    "n_cols": 25,
+    "id_col_present": true,
+    "null_cells": 0,
+    "dup_exact_all_cols": 0,
+    "dup_excl_id_keep_first": 35,
+    "dup_feature_only_keep_first": 56,
+    "conflicting_label_excess_dups": 21,
+    "education_value_counts": {
+      "0": 14,
+      "1": 10585,
+      "2": 14030,
+      "3": 4917,
+      "4": 123,
+      "5": 280,
+      "6": 51
+    },
+    "education_undocumented_rows": 345,
+    "marriage_value_counts": {
+      "0": 54,
+      "1": 13659,
+      "2": 15964,
+      "3": 323
+    },
+    "marriage_undocumented_rows": 54,
+    "sex_value_counts": {
+      "1": 11888,
+      "2": 18112
+    },
+    "pay_status_neg2_cells": 24415,
+    "pay_status_neg2_rows": 6561,
+    "pay_status_zero_cells": 95919,
+    "pay_status_zero_rows": 21173,
+    "negative_bill_amt_by_col": {
+      "BILL_AMT1": 590,
+      "BILL_AMT2": 669,
+      "BILL_AMT3": 655,
+      "BILL_AMT4": 675,
+      "BILL_AMT5": 655,
+      "BILL_AMT6": 688
+    },
+    "negative_bill_amt_rows": 1930,
+    "negative_pay_amt_by_col": {
+      "PAY_AMT1": 0,
+      "PAY_AMT2": 0,
+      "PAY_AMT3": 0,
+      "PAY_AMT4": 0,
+      "PAY_AMT5": 0,
+      "PAY_AMT6": 0
+    },
+    "age_min": 21,
+    "age_max": 79,
+    "n_default": 6636,
+    "n_non_default": 23364,
+    "default_rate_pct": 22.12,
+    "non_default_rate_pct": 77.88,
+    "imbalance_ratio_neg_to_pos": 3.5208,
+    "skewness": {
+      "AGE": 0.7322,
+      "LIMIT_BAL": 0.9929,
+      "BILL_AMT1": 2.6639,
+      "BILL_AMT2": 2.7052,
+      "BILL_AMT3": 3.0878,
+      "BILL_AMT4": 2.822,
+      "BILL_AMT5": 2.8764,
+      "BILL_AMT6": 2.8466,
+      "PAY_AMT1": 14.6684,
+      "PAY_AMT2": 30.4538,
+      "PAY_AMT3": 17.2166,
+      "PAY_AMT4": 12.905,
+      "PAY_AMT5": 11.1274,
+      "PAY_AMT6": 10.6407
+    },
+    "max_abs_skew_monetary": 30.4538,
+    "mean_abs_skew_monetary": 8.8467
+  },
+  "after_cleaning": {
+    "n_rows": 29965,
+    "n_cols": 24,
+    "id_col_present": false,
+    "null_cells": 0,
+    "dup_exact_all_cols": 0,
+    "dup_excl_id_keep_first": 0,
+    "dup_feature_only_keep_first": 21,
+    "conflicting_label_excess_dups": 21,
+    "education_value_counts": {
+      "1": 10563,
+      "2": 14019,
+      "3": 4915,
+      "4": 468
+    },
+    "education_undocumented_rows": 0,
+    "marriage_value_counts": {
+      "1": 13643,
+      "2": 15945,
+      "3": 377
+    },
+    "marriage_undocumented_rows": 0,
+    "sex_value_counts": {
+      "1": 11874,
+      "2": 18091
+    },
+    "pay_status_neg2_cells": 24256,
+    "pay_status_neg2_rows": 6531,
+    "pay_status_zero_cells": 95919,
+    "pay_status_zero_rows": 21173,
+    "negative_bill_amt_by_col": {
+      "BILL_AMT1": 590,
+      "BILL_AMT2": 669,
+      "BILL_AMT3": 655,
+      "BILL_AMT4": 675,
+      "BILL_AMT5": 655,
+      "BILL_AMT6": 688
+    },
+    "negative_bill_amt_rows": 1930,
+    "negative_pay_amt_by_col": {
+      "PAY_AMT1": 0,
+      "PAY_AMT2": 0,
+      "PAY_AMT3": 0,
+      "PAY_AMT4": 0,
+      "PAY_AMT5": 0,
+      "PAY_AMT6": 0
+    },
+    "age_min": 21,
+    "age_max": 79,
+    "n_default": 6630,
+    "n_non_default": 23335,
+    "default_rate_pct": 22.1258,
+    "non_default_rate_pct": 77.8742,
+    "imbalance_ratio_neg_to_pos": 3.5196,
+    "skewness": {
+      "AGE": 0.7321,
+      "LIMIT_BAL": 0.9935,
+      "BILL_AMT1": 2.6625,
+      "BILL_AMT2": 2.7039,
+      "BILL_AMT3": 3.0865,
+      "BILL_AMT4": 2.8205,
+      "BILL_AMT5": 2.8749,
+      "BILL_AMT6": 2.8451,
+      "PAY_AMT1": 14.6616,
+      "PAY_AMT2": 30.4386,
+      "PAY_AMT3": 17.2082,
+      "PAY_AMT4": 12.8985,
+      "PAY_AMT5": 11.1217,
+      "PAY_AMT6": 10.6351
+    },
+    "max_abs_skew_monetary": 30.4386,
+    "mean_abs_skew_monetary": 8.8424
+  },
+  "log_transformed_skewness": {
+    "max_abs_skew_after": 2.0885,
+    "mean_abs_skew_after": 1.3726,
+    "by_col": {
+      "LIMIT_BAL": -0.5127,
+      "BILL_AMT1": -2.0885,
+      "BILL_AMT2": -1.9499,
+      "BILL_AMT3": -1.8585,
+      "BILL_AMT4": -1.7838,
+      "BILL_AMT5": -1.6912,
+      "BILL_AMT6": -1.5632,
+      "PAY_AMT1": -1.2976,
+      "PAY_AMT2": -1.2448,
+      "PAY_AMT3": -1.0835,
+      "PAY_AMT4": -0.9699,
+      "PAY_AMT5": -0.9421,
+      "PAY_AMT6": -0.8581
+    }
+  },
+  "outputs": {
+    "cleaned_csv": "data\\processed\\credit_card_default_cleaned.csv",
+    "log_transformed_csv": "data\\processed\\credit_card_default_log_transformed.csv",
+    "summary_csv": "data\\processed\\cleaning_summary_before_after.csv",
+    "summary_md": "data\\processed\\cleaning_summary_before_after.md",
+    "summary_tex": "paper\\tables\\cleaning_summary.tex",
+    "skewness_tex": "paper\\tables\\skewness_summary.tex"
+  }
+}

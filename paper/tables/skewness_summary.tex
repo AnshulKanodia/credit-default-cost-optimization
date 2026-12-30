@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Sample Skewness of Monetary Features Before and After Monotonic Log Transform}
+\label{tab:skewness_summary}
+\begin{tabular}{l r r l}
+\toprule
+\textbf{Feature} & \textbf{Raw Skew} & \textbf{Log Skew} & \textbf{Transform} \\
+\midrule
+LIMIT\_BAL & 0.99 & -0.51 & $\ln(1+x)$ \\
+BILL\_AMT1 & 2.66 & -2.09 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+BILL\_AMT2 & 2.70 & -1.95 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+BILL\_AMT3 & 3.09 & -1.86 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+BILL\_AMT4 & 2.82 & -1.78 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+BILL\_AMT5 & 2.87 & -1.69 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+BILL\_AMT6 & 2.85 & -1.56 & $\mathrm{sign}(x)\ln(1+|x|)$ \\
+PAY\_AMT1 & 14.66 & -1.30 & $\ln(1+x)$ \\
+PAY\_AMT2 & 30.44 & -1.24 & $\ln(1+x)$ \\
+PAY\_AMT3 & 17.21 & -1.08 & $\ln(1+x)$ \\
+PAY\_AMT4 & 12.90 & -0.97 & $\ln(1+x)$ \\
+PAY\_AMT5 & 11.12 & -0.94 & $\ln(1+x)$ \\
+PAY\_AMT6 & 10.64 & -0.86 & $\ln(1+x)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
