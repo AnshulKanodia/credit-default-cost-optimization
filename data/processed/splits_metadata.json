@@ -1,0 +1,44 @@
+{
+  "random_state": 42,
+  "test_size": 0.2,
+  "n_folds": 5,
+  "n_total": 29965,
+  "n_train": 23972,
+  "n_test": 5993,
+  "train_default_count": 5304,
+  "train_default_rate_pct": 22.1258,
+  "test_default_count": 1326,
+  "test_default_rate_pct": 22.1258,
+  "cv_folds": [
+    {
+      "fold": 0,
+      "n_val": 4795,
+      "n_default": 1061,
+      "default_rate_pct": 22.1272
+    },
+    {
+      "fold": 1,
+      "n_val": 4795,
+      "n_default": 1061,
+      "default_rate_pct": 22.1272
+    },
+    {
+      "fold": 2,
+      "n_val": 4794,
+      "n_default": 1061,
+      "default_rate_pct": 22.1318
+    },
+    {
+      "fold": 3,
+      "n_val": 4794,
+      "n_default": 1061,
+      "default_rate_pct": 22.1318
+    },
+    {
+      "fold": 4,
+      "n_val": 4794,
+      "n_default": 1060,
+      "default_rate_pct": 22.111
+    }
+  ]
+}
