@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\caption{Cross-Regime Generalization: ULB European Credit Card Fraud ($n=275,663$, 0.172\% fraud; holdout 20\%, LightGBM)}
+\label{tab:ulb_summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c c c}
+\toprule
+\textbf{Strategy} & \textbf{Threshold} & \textbf{Prec.} & \textbf{Rec.} & \textbf{PR-AUC} & \textbf{Brier} & \textbf{ECE} & \textbf{Fixed Cost (50:1)} & \textbf{Saved vs. 0.5} \\
+\midrule
+Unweighted Default & $\tau=0.50$ & 0.932 & 0.726 & 0.8331 & 0.00050 & 0.00031 & 1,305 & +0.0\% \\
+Bayes Fixed (50:1) & $\tau^*=0.0196$ & 0.650 & 0.821 & 0.8331 & 0.00050 & 0.00031 & 892 & +31.6\% \\
+Instance-Dep. (EUR) & $\tau_i^*$ & 0.617 & 0.779 & 0.8331 & 0.00050 & 0.00031 & 1,096 & +16.0\% \\
+CS-Weight(50) raw & $\tau=0.50$ & 0.859 & 0.768 & 0.8221 & 0.00050 & 0.00026 & 1,112 & +14.8\% \\
+CS-Weight Double-Count & $\tau^*=0.0196$ & 0.440 & 0.842 & 0.8221 & 0.00050 & 0.00026 & 852 & +34.7\% \\
+CS-Weight + Prior Fix & $\tau^*=0.0196$ & 0.859 & 0.768 & 0.8221 & 0.00055 & 0.00051 & 1,112 & +14.8\% \\
+SMOTE(0.10) raw & $\tau=0.50$ & 0.750 & 0.821 & 0.8221 & 0.00071 & 0.00138 & 876 & +32.9\% \\
+SMOTE(0.10) + Prior Fix & $\tau^*=0.0196$ & 0.750 & 0.821 & 0.8221 & 0.00054 & 0.00051 & 876 & +32.9\% \\
+\bottomrule
+\end{tabular}}
+\end{table*}

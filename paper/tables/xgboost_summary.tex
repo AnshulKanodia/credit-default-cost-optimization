@@ -1,0 +1,24 @@
+\begin{table*}[t]
+\centering
+\caption{XGBoost (CPU \texttt{hist}, v3.5.0) Cost-Sensitive and Calibration Benchmark on Identical Holdout ($n=5{,}993$)}
+\label{tab:xgboost_summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l c c c c c c c c}
+\toprule
+\textbf{XGBoost Strategy} & \textbf{Threshold} & \textbf{Rec.} & \textbf{PR-AUC} & \textbf{Brier} & \textbf{ECE} & \textbf{Fixed 5:1} & \textbf{Saved (Fix)} & \textbf{Exp. M TWD} \\
+\midrule
+Unweighted Default & $\tau=0.50$ & 0.371 & 0.5585 & 0.1352 & 0.0119 & 4,411 & +0.88\% & 21.04 \\
+Bayes Fixed & $\tau^*=0.167$ & 0.722 & 0.5585 & 0.1352 & 0.0119 & 3,376 & +24.13\% & 14.51 \\
+OOF-Optimal Fixed & $\tau=0.173$ & 0.712 & 0.5585 & 0.1352 & 0.0119 & 3,376 & +24.13\% & 14.86 \\
+Instance-Dep. Bayes & $\tau_i^*$ & 0.722 & 0.5585 & 0.1352 & 0.0119 & 3,376 & +24.13\% & 6.03 \\
+Platt + Bayes / Inst. & $\tau^*$ / $\tau_i^*$ & 0.727 & 0.5585 & 0.1351 & 0.0103 & 3,374 & +24.18\% & 6.05 \\
+CS-Weight (5:1) raw & $\tau=0.50$ & 0.704 & 0.5592 & 0.2078 & 0.2554 & 3,399 & +23.62\% & 15.84 \\
+CS-Weight Double-Count & $\tau^*=0.167$ & 0.983 & 0.5592 & 0.2078 & 0.2554 & 4,429 & +0.47\% & 7.46 \\
+CS-Weight + Prior Fix & $\tau^*$ / $\tau_i^*$ & 0.704 & 0.5592 & 0.1355 & 0.0149 & 3,399 & +23.62\% & 6.06 \\
+CS-Weight + Platt & $\tau^*$ / $\tau_i^*$ & 0.737 & 0.5592 & 0.1354 & 0.0097 & 3,430 & +22.92\% & 6.13 \\
+SMOTE raw & $\tau=0.50$ & 0.515 & 0.4969 & 0.1657 & 0.1246 & 3,991 & +10.31\% & 17.98 \\
+SMOTE + Prior Fix & $\tau^*$ / $\tau_i^*$ & 0.613 & 0.4969 & 0.1476 & 0.0568 & 3,688 & +17.12\% & 6.71 \\
+SMOTE + Platt & $\tau^*$ / $\tau_i^*$ & 0.759 & 0.4969 & 0.1446 & 0.0112 & 3,556 & +20.09\% & 6.38 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
