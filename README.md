@@ -1,3 +1,5 @@
+[![DOI](https://zenodo.org/badge/github/1517886934.svg)](https://doi.org/10.5281/zenodo.25787359)
+
 # Convex Loss & Threshold Optimization for Credit Card Default Detection
 
 Reproducible empirical study demonstrating how disciplined data auditing, calibrated convex/focal loss training, analytic prior-shift recalibration, and Bayes-optimal thresholding outperform default `0.50` probability cutoffs on imbalanced financial tabular data (**UCI Taiwan Credit Card Default**, `22.13%` default, plus cross-regime validation on **OpenML ULB European Credit Card Fraud**, `0.172%` fraud).
